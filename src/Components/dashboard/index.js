@@ -1635,7 +1635,7 @@ function Dashboard({ language }) {
                                 OBPAS User Manual_Architect & Technical Person
                                 <div class="h5 pull-right">
                                   <a
-                                    href="/Deshboard/images/OBPAS User Manual_Architect & Technical Person_01042025.pdf"
+                                    href="/Deshboard/images/OBPAS User Manual_Architect & Technical Person.pdf"
                                     class="tooltip"
                                     target="_blank"
                                   >
@@ -1649,7 +1649,7 @@ function Dashboard({ language }) {
                                 </div>
                                 <div class="h5 pull-right">
                                   <a
-                                    href="/Deshboard/images/OBPAS User Manual_Architect & Technical Person_01042025.pdf"
+                                    href="/Deshboard/images/OBPAS User Manual_Architect & Technical Person.pdf"
                                     class="tooltip"
                                   >
                                     <span class="tooltiptext">View</span>
