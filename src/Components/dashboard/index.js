@@ -700,10 +700,10 @@ function Dashboard({ language }) {
                           >
                             <div class="flex-grow-1 free-1">
                               <div class="small font-weight-bold text-primary mb-1">
-                                Drawing Manual_Odisha OBPS_v1.11
+                                Drawing Manual_Odisha OBPS_v1.12
                                 <div class="h5 pull-right">
                                   <a
-                                    href="/Deshboard/images/Drawing Manual_Odisha OBPS_v1.11.pdf"
+                                    href="/Deshboard/images/Drawing Manual_Odisha OBPS_v1.12.pdf"
                                     class="tooltip"
                                     target="_blank"
                                   >
@@ -717,7 +717,7 @@ function Dashboard({ language }) {
                                 </div>
                                 <div class="h5 pull-right">
                                   <a
-                                    href="/Deshboard/images/Drawing Manual_Odisha OBPS_v1.11.pdf"
+                                    href="/Deshboard/images/Drawing Manual_Odisha OBPS_v1.12.pdf"
                                     class="tooltip"
                                   >
                                     <span class="tooltiptext">View</span>
