@@ -858,10 +858,10 @@ function Dashboard({ language }) {
                             </div>
                             <div class="flex-grow-1 free-1">
                               <div class="small font-weight-bold text-primary mb-1">
-                                Odisha OBPS Drawing Template_v1.11(DXF)
+                                Odisha OBPS Drawing Template_v1.12(DXF)
                                 <div class="h5 pull-right">
                                   <a
-                                    href="/Deshboard/images/Odisha OBPS Drawing Template_v1.11(DXF).dxf"
+                                    href="/Deshboard/images/Odisha OBPS Drawing Template_v1.12(DXF).dxf"
                                     class="tooltip"
                                     target="_blank"
                                   >
@@ -875,7 +875,7 @@ function Dashboard({ language }) {
                                 </div>
                                 <div class="h5 pull-right">
                                   <a
-                                    href="/Deshboard/images/Odisha OBPS Drawing Template_v1.11(DXF).dxf"
+                                    href="/Deshboard/images/Odisha OBPS Drawing Template_v1.12(DXF).dxf"
                                     class="tooltip"
                                   >
                                     <span class="tooltiptext">View</span>
