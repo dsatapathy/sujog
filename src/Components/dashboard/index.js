@@ -1949,10 +1949,48 @@ function Dashboard({ language }) {
                           >
                             <div class="flex-grow-1 free-1">
                               <div class="small font-weight-bold text-primary mb-1">
-                                BP Fee_New Condstruction.xlsx
+                                New Construction Fee Calculation.xlsx
                                 <div class="h5 pull-right">
                                   <a
-                                    href="Deshboard/images/BP Fee_New Condstruction.xlsx"
+                                    href="Deshboard/images/New Construction Fee Calculation.xlsx"
+                                    class="tooltip"
+                                    target="_blank"
+                                  >
+                                    <span class="tooltiptext">Download</span>
+                                    <img
+                                      alt="bpa"
+                                      src="/Deshboard/images/download.svg"
+                                      class="fkdl"
+                                    />
+                                  </a>
+                                </div>
+                              </div>
+                            </div>
+                            <div class="flex-grow-1 free-1">
+                              <div class="small font-weight-bold text-primary mb-1">
+                                OC Fee Calculation.xlsx
+                                <div class="h5 pull-right">
+                                  <a
+                                    href="Deshboard/images/OC Fee Calculation.xlsx"
+                                    class="tooltip"
+                                    target="_blank"
+                                  >
+                                    <span class="tooltiptext">Download</span>
+                                    <img
+                                      alt="bpa"
+                                      src="/Deshboard/images/download.svg"
+                                      class="fkdl"
+                                    />
+                                  </a>
+                                </div>
+                              </div>
+                            </div>
+                            <div class="flex-grow-1 free-1">
+                              <div class="small font-weight-bold text-primary mb-1">
+                                Layout Fee Calculation.xlsx
+                                <div class="h5 pull-right">
+                                  <a
+                                    href="Deshboard/images/Layout Fee Calculation.xlsx"
                                     class="tooltip"
                                     target="_blank"
                                   >
