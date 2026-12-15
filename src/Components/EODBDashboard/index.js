@@ -1,14 +1,17 @@
 import usePageLocalization from "../../utils/usePageLocalization";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import { useSelector } from "react-redux";
+import { ALL_TENANTS_FROM_MDMS } from "../../utils/tanentInfo";
 
-const SPREADSHEET_ID = "1Pxlyh4YM66x2HSW7u-yvL6waiREQrCCh";
-
-const SHEETS = {
-  sla: "SLA",
-  performance: "APPLICATION",
-  inspection: "INSPECTION"
-};
+// ---- Previous implementation (Google Sheets config):  ----
+// const SPREADSHEET_ID = "1Pxlyh4YM66x2HSW7u-yvL6waiREQrCCh";
+//
+// const SHEETS = {
+//   sla: "SLA",
+//   performance: "APPLICATION",
+//   inspection: "INSPECTION"
+// };
+// ---- End previous implementation ----
 
 const styles = {
   container: {
@@ -258,39 +261,185 @@ const styles = {
 
 };
 
-const fetchSheet = async (sheetName, query = "") => {
-  const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${sheetName}${query ? `&tq=${query}` : ""}`;
-  const res = await fetch(url);
-  const text = await res.text();
-  const json = JSON.parse(text.substring(47).slice(0, -2));
-  return json.table?.rows || [];
-};
+// ---- Previous implementation (Google Sheets helpers / draft API fetch): ----
+// const fetchSheet = async (sheetName, query = "") => {
+//   const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${sheetName}${query ? `&tq=${query}` : ""}`;
+//   const res = await fetch(url);
+//   const text = await res.text();
+//   const json = JSON.parse(text.substring(47).slice(0, -2));
+//   return json.table?.rows || [];
+// };
+//
+// // const fetchServicePerformanceList = async()=>{
+// //   const url = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json&headers=1&sheet=${sheetName}${query ? `&tq=${query}` : ""}`;
+// //   const res = await fetch(url);
+// //   const text = await res.text();
+// //   const json = JSON.parse(text.substring(47).slice(0, -2));
+// //   return json.table?.rows || [];
+//
+// // }
+//
+// const fetchApplicationPerformance = async (filters = {}) => {
+//   // const reportDate = new Date().toISOString().slice(0, 10);
+//   // const params = new URLSearchParams({ reportDate });
+//
+//   // Add these only when the selected value is already a tenant ID.
+//   // if (filters.ulb && filters.ulb !== "ALL" && filters.ulb.startsWith("od.")) {
+//   //   params.set("tenantId", filters.ulb);
+//   // }
+//   // if (filters.service && filters.service !== "ALL") {
+//   //   params.set("serviceName", filters.service);
+//   // }
+//
+//   const apiBase = window.location.hostname === "localhost" ? "http://localhost:8280" : "https://sujog-dev.odisha.gov.in";
+//   const url = `https://sujog-dev.odisha.gov.in/dashboard-analytics/dashboard/v1/application-performance/_search`;
+//
+//   const res = await fetch(url, {
+//     method: "POST",
+//     headers: {
+//       "Accept": "application/json, text/plain, */*",
+//       "Content-Type": "application/json;charset=UTF-8"
+//     },
+//     body: JSON.stringify({
+//       RequestInfo: {
+//         apiId: "Rainmaker",
+//         // authToken,
+//         msgId: `${Date.now()}|en_IN`,
+//         plainAccessRequest: {}
+//       }
+//     })
+//   });
+//
+//   if (!res.ok) throw new Error(`Application performance API error: ${res.status}`);
+//   const data = await res.json();
+//
+//   return (data.ApplicationPerformanceDetails || [])
+//     .filter(item => !filters.district || filters.district === "ALL" || item.district === filters.district)
+//     .filter(item => !filters.service || filters.service === "ALL" || item.serviceName === filters.service)
+//     .filter(item => {
+//       if (!filters.ulb || filters.ulb === "ALL") return true;
+//       return !filters.ulb.startsWith("od.") || item.tenantId === filters.ulb;
+//     })
+//     .map(item => ({
+//       service: item.serviceName || "",
+//       received: Number(item.applicationsReceived) || 0,
+//       processed: Number(item.applicationsProcessed) || 0,
+//       approved: Number(item.applicationsApproved) || 0,
+//       pending: Number(item.applicationsPending) || 0,
+//       withinCount: Number(item.approvedWithinTimelineCount) || 0,
+//       withinPct: Number(item.approvedWithinTimelinePercentage) || 0,
+//       median: Number(item.medianTimeTakenDays) || 0,
+//       avg: Number(item.averageTimeTakenDays) || 0,
+//       min: Number(item.minTimeTakenDays) || 0,
+//       max: Number(item.maxTimeTakenDays) || 0,
+//       fee: Number(item.averageFeeCharged) || 0
+//     }));
+// };
+//
+// const buildWhereClause = (activeFilters, dateFrom = "", dateTo = "") => {
+//   const conditions = [];
+//   if (activeFilters.district !== "ALL") conditions.push(`A='${activeFilters.district}'`);
+//   if (activeFilters.ulb !== "ALL") conditions.push(`B='${activeFilters.ulb}'`);
+//   if (activeFilters.service !== "ALL") conditions.push(`C='${activeFilters.service}'`);
+//   if (dateFrom) conditions.push(`O >= date '${dateFrom}'`);
+//   if (dateTo) conditions.push(`O <= date '${dateTo}'`);
+//   return conditions.length > 0 ? " where " + conditions.join(" and ") : "";
+// };
+//
+// const extractOptions = (rows) => {
+//   const districts = [];
+//   const ulbs = [];
+//   const services = [];
+//   rows.forEach(r => {
+//     if (r.c[0]?.v) districts.push(r.c[0].v);
+//     if (r.c[1]?.v) ulbs.push(r.c[1].v);
+//     if (r.c[2]?.v) services.push(r.c[2].v);
+//   });
+//   return {
+//     districts: [...new Set(districts)],
+//     ulbs: [...new Set(ulbs)],
+//     services: [...new Set(services)]
+//   };
+// };
+// ---- End previous implementation ----
 
-const buildWhereClause = (activeFilters, dateFrom = "", dateTo = "") => {
-  const conditions = [];
-  if (activeFilters.district !== "ALL") conditions.push(`A='${activeFilters.district}'`);
-  if (activeFilters.ulb !== "ALL") conditions.push(`B='${activeFilters.ulb}'`);
-  if (activeFilters.service !== "ALL") conditions.push(`C='${activeFilters.service}'`);
-  if (dateFrom) conditions.push(`O >= date '${dateFrom}'`);
-  if (dateTo) conditions.push(`O <= date '${dateTo}'`);
-  return conditions.length > 0 ? " where " + conditions.join(" and ") : "";
-};
+// const API_BASE = "https://sujog-dev.odisha.gov.in/dashboard-analytics/dashboard/v1";
+// In development, call a relative path so the CRA dev proxy (src/setupProxy.js) forwards it and avoids CORS.
 
-const extractOptions = (rows) => {
-  const districts = [];
-  const ulbs = [];
-  const services = [];
-  rows.forEach(r => {
-    if (r.c[0]?.v) districts.push(r.c[0].v);
-    if (r.c[1]?.v) ulbs.push(r.c[1].v);
-    if (r.c[2]?.v) services.push(r.c[2].v);
+const API_BASE =
+  process.env.NODE_ENV === "development"
+    ? "/dashboard-analytics/dashboard/v1"
+    : (window.location.hostname.includes("-dev")
+        ? "https://sujog-dev.odisha.gov.in"
+        : "https://sujog.odisha.gov.in") + "/dashboard-analytics/dashboard/v1";
+
+const searchDashboard = async (path, key, params = {}) => {
+  const qs = new URLSearchParams(params).toString();
+  const url = `${API_BASE}/${path}${qs ? (path.includes("?") ? "&" : "?") + qs : ""}`;
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      "Accept": "application/json, text/plain, */*",
+      "Content-Type": "application/json;charset=UTF-8"
+    },
+    body: JSON.stringify({
+      RequestInfo: { apiId: "Rainmaker", msgId: `${Date.now()}|en_IN`, plainAccessRequest: {} }
+    })
   });
-  return {
-    districts: [...new Set(districts)],
-    ulbs: [...new Set(ulbs)],
-    services: [...new Set(services)]
-  };
+  if (!res.ok) throw new Error(`${path} API error: ${res.status}`);
+  const data = await res.json();
+  return data[key] || [];
 };
+
+// Map tenantId (e.g. "od.angul") to its ULB name (e.g. "Angul") for the ULB dropdown.
+const ULB_NAMES = Object.fromEntries(ALL_TENANTS_FROM_MDMS.map(t => [t.code, t.name]));
+// const getUlbName = (tenantId) => ULB_NAMES[tenantId] || tenantId;
+// Tenants missing from tanentInfo.js (e.g. "od.badamba") fall back to a readable name built from the code ("Badamba").
+const getUlbName = (tenantId) => ULB_NAMES[tenantId] ||
+  String(tenantId).replace(/^od\./, "").replace(/^./, c => c.toUpperCase());
+
+// Client-side filtering is no longer used: filters are sent to the API as query params (see toQueryParams).
+// const applyFilters = (items, filters) => items.filter(item =>
+//   (filters.district === "ALL" || item.district === filters.district) &&
+//   // (filters.ulb === "ALL" || getUlbName(item.tenantId) === filters.ulb) &&
+//   (filters.ulb === "ALL" || item.tenantId === filters.ulb) &&
+//   (filters.service === "ALL" || item.serviceName === filters.service)
+// );
+
+const extractOptions = (items) => ({
+  districts: [...new Set(items.map(i => i.district).filter(Boolean))],
+  // ulbs: [...new Set(items.map(i => i.tenantId).filter(Boolean).map(getUlbName))],
+  // ulbs: [...new Set(items.map(i => i.tenantId).filter(Boolean))],
+  // Sorted A-Z by the name shown in the dropdown (values stay tenantIds).
+  ulbs: [...new Set(items.map(i => i.tenantId).filter(Boolean))]
+    .sort((a, b) => getUlbName(a).localeCompare(getUlbName(b))),
+  services: [...new Set(items.map(i => i.serviceName).filter(Boolean))]
+});
+
+// Convert dropdown/date filters to API query params; "ALL" and empty values are not sent.
+const toQueryParams = (filters = {}) => {
+  const params = {};
+  if (filters.district && filters.district !== "ALL") params.district = filters.district;
+  if (filters.ulb && filters.ulb !== "ALL") params.tenantId = filters.ulb;
+  if (filters.service && filters.service !== "ALL") params.serviceName = filters.service;
+  // if (filters.fromDate) params.fromDate = filters.fromDate;
+  // if (filters.toDate) params.toDate = filters.toDate;
+  // Dates are sent only as a pair: fromDate alone makes the API return all results.
+  if (filters.fromDate && filters.toDate) {
+    params.fromDate = filters.fromDate;
+    params.toDate = filters.toDate;
+  }
+  return params;
+};
+
+// True when only one of From Date / To Date is filled in.
+const isDateRangeIncomplete = (filters = {}) => Boolean(filters.fromDate) !== Boolean(filters.toDate);
+
+const fetchServiceSla = () => searchDashboard("service-sla/_search?isActive=true", "ServiceSlaDetails");
+// const fetchApplicationPerformance = () => searchDashboard("application-performance/_search", "ApplicationPerformanceDetails");
+// const fetchInspectionPerformance = () => searchDashboard("inspection-performance/_search", "InspectionPerformanceDetails");
+const fetchApplicationPerformance = (filters) => searchDashboard("application-performance/_search", "ApplicationPerformanceDetails", toQueryParams(filters));
+const fetchInspectionPerformance = (filters) => searchDashboard("inspection-performance/_search", "InspectionPerformanceDetails", toQueryParams(filters));
 
 const weightedMedian = (entries) => {
   const sorted = [...entries].sort((a, b) => a.value - b.value);
@@ -514,13 +663,14 @@ const SectionHeader = ({ title, noTopMargin }) => (
   </div>
 );
 
-const FilterSelect = ({ label, value, onChange, options }) => {
+// getLabel: optional, maps an option value (e.g. tenantId) to the text shown in the dropdown.
+const FilterSelect = ({ label, value, onChange, options, getLabel = (v) => v }) => {
   const [focus, setFocus] = useState(false);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const wrapperRef = useRef(null);
 
-  const displayValue = value === "ALL" ? "All" : value;
+  const displayValue = value === "ALL" ? "All" : getLabel(value);
 
   useEffect(() => {
     if (!open) setQuery("");
@@ -545,7 +695,7 @@ const FilterSelect = ({ label, value, onChange, options }) => {
 
   const q = query.trim().toLowerCase();
   const filtered = q
-    ? options.filter((opt) => String(opt).toLowerCase().includes(q))
+    ? options.filter((opt) => String(getLabel(opt)).toLowerCase().includes(q))
     : options;
   const allMatches = !q || "all".includes(q);
 
@@ -559,6 +709,7 @@ const FilterSelect = ({ label, value, onChange, options }) => {
           placeholder={open ? displayValue : ""}
           onChange={(e) => { setQuery(e.target.value); if (!open) setOpen(true); }}
           onFocus={() => { setFocus(true); setOpen(true); }}
+          onClick={() => setOpen(true)}
           onBlur={() => setFocus(false)}
           style={{ ...styles.select, ...(focus ? styles.selectFocus : {}), paddingRight: "32px" }}
         />
@@ -596,7 +747,7 @@ const FilterSelect = ({ label, value, onChange, options }) => {
                   onMouseEnter={(e) => (e.currentTarget.style.background = "#eef2f7")}
                   onMouseLeave={(e) => (e.currentTarget.style.background = value === opt ? "#eef2f7" : "transparent")}
                 >
-                  {opt}
+                  {getLabel(opt)}
                 </li>
               ))
             )}
@@ -720,7 +871,7 @@ const FilterRow = ({ filters, setFilters, options, isMobile }) => (
   <div
     style={{
       ...styles.filterContainer,
-      gridTemplateColumns: isMobile ? "1fr" : "repeat(4, 1fr)"
+      gridTemplateColumns: isMobile ? "1fr" : "repeat(3, 1fr)"
     }}
   >
     <FilterSelect
@@ -734,6 +885,7 @@ const FilterRow = ({ filters, setFilters, options, isMobile }) => (
       value={filters.ulb}
       onChange={(e) => { const v = e.target.value; setFilters(f => ({ ...f, ulb: v })); }}
       options={options.ulbs}
+      getLabel={getUlbName}
     />
     <FilterSelect
       label="Service"
@@ -741,12 +893,33 @@ const FilterRow = ({ filters, setFilters, options, isMobile }) => (
       onChange={(e) => { const v = e.target.value; setFilters(f => ({ ...f, service: v })); }}
       options={options.services}
     />
-    <ResetButton onClick={() => setFilters({ district: "ALL", ulb: "ALL", service: "ALL" })} />
+    <DateInput
+      label="From Date"
+      value={filters.fromDate}
+      onChange={(v) => setFilters(f => ({ ...f, fromDate: v }))}
+    />
+    <DateInput
+      label="To Date"
+      value={filters.toDate}
+      onChange={(v) => setFilters(f => ({ ...f, toDate: v }))}
+    />
+    <ResetButton onClick={() => setFilters({ ...EMPTY_FILTERS })} />
+    <div
+      style={{
+        gridColumn: "1 / -1",
+        marginTop: "-6px",
+        fontSize: "12px",
+        // Highlight the hint while only one date is selected.
+        color: isDateRangeIncomplete(filters) ? "#FE7A51" : "#6c757d",
+        fontWeight: isDateRangeIncomplete(filters) ? 600 : 400
+      }}
+    >
+      ⓘ Select both From Date and To Date together to get results for a date range.
+    </div>
   </div>
 );
 
-const EMPTY_FILTERS = { district: "ALL", ulb: "ALL", service: "ALL" };
-const EMPTY_OPTIONS = { districts: [], ulbs: [], services: [] };
+const EMPTY_FILTERS = { district: "ALL", ulb: "ALL", service: "ALL", fromDate: "", toDate: "" };
 
 const EODBDashboard = () => {
   const language = useSelector((state) => state.localization.language);
@@ -757,15 +930,129 @@ const EODBDashboard = () => {
   const [slaData, setSlaData] = useState([]);
   const [loadingSla, setLoadingSla] = useState(false);
 
-  const [table2Data, setTable2Data] = useState([]);
+  // ---- Previous implementation (state & data loading): ----
+  //   const [table2Data, setTable2Data] = useState([]);
+  //   const [filters2, setFilters2] = useState({ ...EMPTY_FILTERS });
+  //   const [options2, setOptions2] = useState(EMPTY_OPTIONS);
+  //   const [loading2, setLoading2] = useState(false);
+  //
+  //   const [table3Data, setTable3Data] = useState([]);
+  //   const [filters3, setFilters3] = useState(EMPTY_FILTERS);
+  //   const [options3, setOptions3] = useState(EMPTY_OPTIONS);
+  //   const [loading3, setLoading3] = useState(false);
+  //
+  //   useEffect(() => {
+  //     const handleResize = () => setIsMobile(window.innerWidth < 768);
+  //     window.addEventListener("resize", handleResize);
+  //     return () => window.removeEventListener("resize", handleResize);
+  //   }, []);
+  //
+  //   useEffect(() => {
+  //     const style = document.createElement("style");
+  //     style.innerHTML = `@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`;
+  //     document.head.appendChild(style);
+  //     return () => { document.head.removeChild(style); };
+  //   }, []);
+  //
+  //   useEffect(() => {
+  //     const load = async () => {
+  //       try {
+  //         setLoadingSla(true);
+  //         const rows = await fetchSheet(SHEETS.sla);
+  //         setSlaData(rows.map(r => ({
+  //           service: r.c[0]?.v || "",
+  //           timeline: r.c[1]?.v || ""
+  //         })));
+  //       } catch (e) {
+  //         console.error("SLA fetch error", e);
+  //       } finally {
+  //         setLoadingSla(false);
+  //       }
+  //     };
+  //     load();
+  //   }, []);
+  //
+  //   useEffect(() => {
+  //     const loadOptions = async () => {
+  //       try {
+  //         const rows = await fetchSheet(SHEETS.performance);
+  //         setOptions2(extractOptions(rows));
+  //       } catch (e) {
+  //         console.error("Options2 fetch error", e);
+  //       }
+  //     };
+  //     loadOptions();
+  //   }, []);
+  //
+  //   useEffect(() => {
+  //     const loadOptions = async () => {
+  //       try {
+  //         const rows = await fetchSheet(SHEETS.inspection);
+  //         setOptions3(extractOptions(rows));
+  //       } catch (e) {
+  //         console.error("Options3 fetch error", e);
+  //       }
+  //     };
+  //     loadOptions();
+  //   }, []);
+  //
+  //   useEffect(() => {
+  //     const timer = setTimeout(async () => {
+  //       try {
+  //         setLoading2(true);
+  //         const rows = await fetchApplicationPerformance(filters2);
+  //         setTable2Data(aggregateTable2(rows));
+  //       } catch (e) {
+  //         console.error("Table2 fetch error", e);
+  //         setTable2Data([]);
+  //       } finally {
+  //         setLoading2(false);
+  //       }
+  //     }, 300);
+  //     return () => clearTimeout(timer);
+  //   }, [filters2]);
+  //
+  //   useEffect(() => {
+  //     const timer = setTimeout(async () => {
+  //       try {
+  //         setLoading3(true);
+  //         const query = encodeURIComponent(
+  //           `select A,B,C,D,E,F,G,H,I,J,K,L${buildWhereClause(filters3)}`
+  //         );
+  //         const rows = await fetchSheet(SHEETS.inspection, query);
+  //         setTable3Data(aggregateTable3(rows.map(r => ({
+  //           service: r.c[2]?.v || "",
+  //           required: Number(r.c[3]?.v) || 0,
+  //           completed: Number(r.c[4]?.v) || 0,
+  //           yetToConduct: Number(r.c[5]?.v) || 0,
+  //           withinTime: Number(r.c[6]?.v) || 0,
+  //           afterTimeline: Number(r.c[7]?.v) || 0,
+  //           selfCert: Number(r.c[8]?.v) || 0,
+  //           thirdParty: Number(r.c[9]?.v) || 0,
+  //           within24h: Number(r.c[10]?.v) || 0,
+  //           after24h: Number(r.c[11]?.v) || 0
+  //         }))));
+  //       } catch (e) {
+  //         console.error("Table3 fetch error", e);
+  //       } finally {
+  //         setLoading3(false);
+  //       }
+  //     }, 300);
+  //     return () => clearTimeout(timer);
+  //   }, [filters3]);
+  // ---- End previous implementation ----
+
+  const [applicationData, setApplicationData] = useState([]);
   const [filters2, setFilters2] = useState({ ...EMPTY_FILTERS });
-  const [options2, setOptions2] = useState(EMPTY_OPTIONS);
   const [loading2, setLoading2] = useState(false);
 
-  const [table3Data, setTable3Data] = useState([]);
+  const [inspectionData, setInspectionData] = useState([]);
   const [filters3, setFilters3] = useState(EMPTY_FILTERS);
-  const [options3, setOptions3] = useState(EMPTY_OPTIONS);
   const [loading3, setLoading3] = useState(false);
+
+  // Dropdown options come from the unfiltered response so they don't shrink when a filter is applied.
+  const [options2, setOptions2] = useState({ districts: [], ulbs: [], services: [] });
+  const [options3, setOptions3] = useState({ districts: [], ulbs: [], services: [] });
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -780,17 +1067,37 @@ const EODBDashboard = () => {
     return () => { document.head.removeChild(style); };
   }, []);
 
+  // // Each API returns the full dataset once; filters are applied on the client.
+  // useEffect(() => {
+  //   const load = async (fetcher, setData, setLoading, label) => {
+  //     try {
+  //       setLoading(true);
+  //       setData(await fetcher());
+  //     } catch (e) {
+  //       console.error(`${label} fetch error`, e);
+  //       setData([]);
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   };
+  //   load(fetchServiceSla, setSlaData, setLoadingSla, "SLA");
+  //   load(fetchApplicationPerformance, setApplicationData, setLoading2, "Table2");
+  //   load(fetchInspectionPerformance, setInspectionData, setLoading3, "Table3");
+  // }, []);
+  //
+  // const options2 = useMemo(() => extractOptions(applicationData), [applicationData]);
+  // const options3 = useMemo(() => extractOptions(inspectionData), [inspectionData]);
+
+  // SLA list has no filters: load once.
+  
   useEffect(() => {
     const load = async () => {
       try {
         setLoadingSla(true);
-        const rows = await fetchSheet(SHEETS.sla);
-        setSlaData(rows.map(r => ({
-          service: r.c[0]?.v || "",
-          timeline: r.c[1]?.v || ""
-        })));
+        setSlaData(await fetchServiceSla());
       } catch (e) {
         console.error("SLA fetch error", e);
+        setSlaData([]);
       } finally {
         setLoadingSla(false);
       }
@@ -798,92 +1105,71 @@ const EODBDashboard = () => {
     load();
   }, []);
 
-  useEffect(() => {
-    const loadOptions = async () => {
-      try {
-        const rows = await fetchSheet(SHEETS.performance);
-        setOptions2(extractOptions(rows));
-      } catch (e) {
-        console.error("Options2 fetch error", e);
-      }
-    };
-    loadOptions();
-  }, []);
+  // Send a new request whenever the filters change (debounced; stale responses are ignored).
+  const useFilteredFetch = (fetcher, filters, setData, setLoading, setOptions, label) => {
+    useEffect(() => {
+      // Wait until both dates are selected (or both cleared); keep showing the current results meanwhile.
+      if (isDateRangeIncomplete(filters)) return;
+      let cancelled = false;
+      const timer = setTimeout(async () => {
+        try {
+          setLoading(true);
+          const data = await fetcher(filters);
+          if (cancelled) return;
+          setData(data);
+          // An unfiltered response holds every district/ULB/service: use it for the dropdown options.
+          if (Object.keys(toQueryParams(filters)).length === 0) setOptions(extractOptions(data));
+        } catch (e) {
+          if (cancelled) return;
+          console.error(`${label} fetch error`, e);
+          setData([]);
+        } finally {
+          if (!cancelled) setLoading(false);
+        }
+      }, 300);
+      return () => { cancelled = true; clearTimeout(timer); };
+    // Only the filters should trigger a new request; the other arguments never change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [filters]);
+  };
+  useFilteredFetch(fetchApplicationPerformance, filters2, setApplicationData, setLoading2, setOptions2, "Table2");
+  useFilteredFetch(fetchInspectionPerformance, filters3, setInspectionData, setLoading3, setOptions3, "Table3");
 
-  useEffect(() => {
-    const loadOptions = async () => {
-      try {
-        const rows = await fetchSheet(SHEETS.inspection);
-        setOptions3(extractOptions(rows));
-      } catch (e) {
-        console.error("Options3 fetch error", e);
-      }
-    };
-    loadOptions();
-  }, []);
+  // const table2Data = useMemo(() => aggregateTable2(applyFilters(applicationData, filters2).map(item => ({
+  const table2Data = useMemo(() => aggregateTable2(applicationData.map(item => ({
+    service: item.serviceName || "",
+    received: Number(item.applicationsReceived) || 0,
+    processed: Number(item.applicationsProcessed) || 0,
+    approved: Number(item.applicationsApproved) || 0,
+    pending: Number(item.applicationsPending) || 0,
+    withinCount: Number(item.approvedWithinTimelineCount) || 0,
+    withinPct: Number(item.approvedWithinTimelinePercentage) || 0,
+    median: Number(item.medianTimeTakenDays) || 0,
+    avg: Number(item.averageTimeTakenDays) || 0,
+    min: Number(item.minTimeTakenDays) || 0,
+    max: Number(item.maxTimeTakenDays) || 0,
+    fee: Number(item.averageFeeCharged) || 0
+  // }))), [applicationData, filters2]);
+  }))), [applicationData]);
 
-  useEffect(() => {
-    const timer = setTimeout(async () => {
-      try {
-        setLoading2(true);
-        const query = encodeURIComponent(
-          `select A,B,C,D,E,F,G,H,I,J,K,L,M,N${buildWhereClause(filters2)}`
-        );
-        const rows = await fetchSheet(SHEETS.performance, query);
-        setTable2Data(aggregateTable2(rows.map(r => ({
-          service: r.c[2]?.v || "",
-          received: Number(r.c[3]?.v) || 0,
-          processed: Number(r.c[4]?.v) || 0,
-          approved: Number(r.c[5]?.v) || 0,
-          pending: Number(r.c[6]?.v) || 0,
-          withinCount: Number(r.c[7]?.v) || 0,
-          withinPct: Number(r.c[8]?.v) || 0,
-          median: Number(r.c[9]?.v) || 0,
-          avg: Number(r.c[10]?.v) || 0,
-          min: Number(r.c[11]?.v) || 0,
-          max: Number(r.c[12]?.v) || 0,
-          fee: Number(r.c[13]?.v) || 0
-        }))));
-      } catch (e) {
-        console.error("Table2 fetch error", e);
-      } finally {
-        setLoading2(false);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [filters2]);
-
-  useEffect(() => {
-    const timer = setTimeout(async () => {
-      try {
-        setLoading3(true);
-        const query = encodeURIComponent(
-          `select A,B,C,D,E,F,G,H,I,J,K,L${buildWhereClause(filters3)}`
-        );
-        const rows = await fetchSheet(SHEETS.inspection, query);
-        setTable3Data(aggregateTable3(rows.map(r => ({
-          service: r.c[2]?.v || "",
-          required: Number(r.c[3]?.v) || 0,
-          completed: Number(r.c[4]?.v) || 0,
-          yetToConduct: Number(r.c[5]?.v) || 0,
-          withinTime: Number(r.c[6]?.v) || 0,
-          afterTimeline: Number(r.c[7]?.v) || 0,
-          selfCert: Number(r.c[8]?.v) || 0,
-          thirdParty: Number(r.c[9]?.v) || 0,
-          within24h: Number(r.c[10]?.v) || 0,
-          after24h: Number(r.c[11]?.v) || 0
-        }))));
-      } catch (e) {
-        console.error("Table3 fetch error", e);
-      } finally {
-        setLoading3(false);
-      }
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [filters3]);
+  // const table3Data = useMemo(() => aggregateTable3(applyFilters(inspectionData, filters3).map(item => ({
+  const table3Data = useMemo(() => aggregateTable3(inspectionData.map(item => ({
+    service: item.serviceName || "",
+    required: Number(item.inspectionsRequired) || 0,
+    completed: Number(item.inspectionsCompleted) || 0,
+    yetToConduct: Number(item.inspectionsYetToConduct) || 0,
+    withinTime: Number(item.completedWithinTime) || 0,
+    afterTimeline: Number(item.completedAfterTimeline) || 0,
+    selfCert: 0,
+    thirdParty: 0,
+    within24h: Number(item.reportsWithin24Hours) || 0,
+    after24h: Number(item.reportsAfter24Hours) || 0
+  // }))), [inspectionData, filters3]);
+  }))), [inspectionData]);
 
   const slaHeaders = [t.nameOfService, t.ortpsTimeline];
-  const slaRows = slaData.map(d => [d.service, d.timeline]);
+  // const slaRows = slaData.map(d => [d.service, d.timeline]);
+  const slaRows = slaData.map(d => [d.serviceName || "", d.ortpsTimeline || ""]);
 
   const section2Headers = [
     t.slNo,
@@ -944,6 +1230,8 @@ const EODBDashboard = () => {
       {loadingSla ? <Loader /> : renderSLATable(slaHeaders, slaRows)}
 
       <SectionHeader title={t.performanceOverviewTitle} />
+      
+      {/* Previous inline filters for this table (now uses FilterRow, which includes the date filters):
       <div style={{ ...styles.filterContainer, gridTemplateColumns: isMobile ? "1fr" : "repeat(4, 1fr)" }}>
         <FilterSelect
           label="District"
@@ -956,6 +1244,7 @@ const EODBDashboard = () => {
           value={filters2.ulb}
           onChange={(e) => { const v = e.target.value; setFilters2(f => ({ ...f, ulb: v })); }}
           options={options2.ulbs}
+          getLabel={getUlbName}
         />
         <FilterSelect
           label="Service"
@@ -965,6 +1254,8 @@ const EODBDashboard = () => {
         />
         <ResetButton onClick={() => setFilters2({ ...EMPTY_FILTERS })} />
       </div>
+      */}
+      <FilterRow filters={filters2} setFilters={setFilters2} options={options2} isMobile={isMobile} />
       {loading2 ? <Loader /> : renderTable(section2Headers, section2Rows)}
 
       <SectionHeader title={t.inspectionComplianceTitle} />
