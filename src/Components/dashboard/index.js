@@ -1473,6 +1473,39 @@ function Dashboard({ language }) {
                               </div>
                             </div>
 
+                            <div class="flex-grow-1 free-1">
+                              <div class="small font-weight-bold text-primary mb-1">
+                                Approval Metric - IDCO Specific Reference File(DXF)
+                                <div class="h5 pull-right">
+                                  <a
+                                    href="/Deshboard/images/APPROVAL METRIC_IDCO SPECIFIC_REFERENCE FILE.dxf"
+                                    class="tooltip"
+                                    target="_blank"
+                                  >
+                                    <span class="tooltiptext">Download</span>
+                                    <img
+                                      alt="bpa"
+                                      src="/Deshboard/images/download.svg"
+                                      class="fkdl"
+                                    />
+                                  </a>
+                                </div>
+                                <div class="h5 pull-right">
+                                  <a
+                                    href="/Deshboard/images/APPROVAL METRIC_IDCO SPECIFIC_REFERENCE FILE.dxf"
+                                    class="tooltip"
+                                  >
+                                    <span class="tooltiptext">View</span>
+                                    <img
+                                      alt="bpa"
+                                      src="/Deshboard/images/view.svg"
+                                      class="fkdl"
+                                    />
+                                  </a>
+                                </div>
+                              </div>
+                            </div>
+
                           </div>
                         </div>
 
